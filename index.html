@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI × IT/CS Student Life</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050a0e;
+    --surface: #0d1821;
+    --card: #0f2030;
+    --border: #1a3a5c;
+    --neon: #00f5c4;
+    --neon2: #00b4ff;
+    --neon3: #f700ff;
+    --amber: #ffb700;
+    --text: #e8f4f8;
+    --muted: #6a9ab8;
+    --mono: 'Space Mono', monospace;
+    --display: 'Syne', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--display);
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    position: fixed;
+    width: 12px;
+    height: 12px;
+    background: var(--neon);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s, width 0.2s, height 0.2s;
+    mix-blend-mode: screen;
+  }
+  .cursor-ring {
+    position: fixed;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--neon2);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: transform 0.18s ease, width 0.2s, height 0.2s;
+    opacity: 0.5;
+  }
+
+  /* Canvas for particles */
+  #canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.35;
+  }
+
+  /* Slide container */
+  .slides-wrapper {
+    position: relative;
+    z-index: 1;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .slide {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 60px 80px;
+    opacity: 0;
+    transform: translateX(80px);
+    transition: opacity 0.55s cubic-bezier(0.4,0,0.2,1), transform 0.55s cubic-bezier(0.4,0,0.2,1);
+    pointer-events: none;
+  }
+
+  .slide.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: all;
+  }
+
+  .slide.exit-left {
+    opacity: 0;
+    transform: translateX(-80px);
+  }
+
+  /* Progress bar */
+  #progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--neon), var(--neon2));
+    z-index: 100;
+    transition: width 0.5s ease;
+    box-shadow: 0 0 10px var(--neon);
+  }
+
+  /* Slide counter */
+  #slide-counter {
+    position: fixed;
+    bottom: 28px;
+    right: 36px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    z-index: 100;
+  }
+
+  /* Nav arrows */
+  .nav-btn {
+    position: fixed;
+    bottom: 20px;
+    z-index: 100;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 8px 18px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+  .nav-btn:hover { border-color: var(--neon); color: var(--neon); box-shadow: 0 0 12px rgba(0,245,196,0.2); }
+  #btn-prev { left: 36px; }
+  #btn-next { left: 120px; }
+
+  /* Topic tag */
+  .topic-tag {
+    position: fixed;
+    top: 24px;
+    left: 36px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--neon);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    z-index: 100;
+    opacity: 0.8;
+  }
+
+  /* ===== SLIDE-SPECIFIC STYLES ===== */
+
+  /* Slide 1 — TITLE */
+  .slide-title {
+    text-align: center;
+    position: relative;
+  }
+  .slide-title .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--neon);
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    margin-bottom: 28px;
+    opacity: 0.9;
+  }
+  .slide-title h1 {
+    font-size: clamp(52px, 7vw, 92px);
+    font-weight: 900;
+    line-height: 1;
+    background: linear-gradient(135deg, #fff 30%, var(--neon2) 70%, var(--neon) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 24px;
+    letter-spacing: -2px;
+  }
+  .slide-title .sub {
+    font-size: 18px;
+    color: var(--muted);
+    font-weight: 400;
+    max-width: 520px;
+    margin: 0 auto 40px;
+    line-height: 1.6;
+  }
+  .slide-title .badge-row {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .badge.lit { border-color: var(--neon); color: var(--neon); box-shadow: 0 0 8px rgba(0,245,196,0.25); }
+
+  /* Glitch effect for title */
+  @keyframes glitch {
+    0%, 100% { clip-path: none; transform: none; }
+    92% { clip-path: none; transform: none; }
+    93% { clip-path: polygon(0 20%, 100% 20%, 100% 25%, 0 25%); transform: translate(-4px, 0); }
+    94% { clip-path: polygon(0 60%, 100% 60%, 100% 65%, 0 65%); transform: translate(4px, 0); }
+    95% { clip-path: none; transform: none; }
+  }
+  .glitch { animation: glitch 8s infinite; }
+
+  /* Big stat card */
+  .big-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    width: 100%;
+    max-width: 900px;
+    margin-top: 20px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 28px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: var(--neon);
+  }
+  .stat-card.blue::before { background: var(--neon2); }
+  .stat-card.purple::before { background: var(--neon3); }
+  .stat-num {
+    font-size: 48px;
+    font-weight: 900;
+    color: var(--neon);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .stat-card.blue .stat-num { color: var(--neon2); }
+  .stat-card.purple .stat-num { color: var(--neon3); }
+  .stat-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    line-height: 1.5;
+  }
+
+  /* Section header style */
+  .section-header {
+    width: 100%;
+    max-width: 900px;
+    margin-bottom: 36px;
+  }
+  .section-header .label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--neon);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .section-header h2 {
+    font-size: clamp(32px, 4vw, 54px);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -1px;
+  }
+  .section-header h2 span { color: var(--neon2); }
+
+  /* Feature grid */
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    width: 100%;
+    max-width: 900px;
+  }
+  .feature-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 22px 24px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    transition: border-color 0.2s;
+  }
+  .feature-card:hover { border-color: var(--neon2); }
+  .feature-icon {
+    font-size: 28px;
+    flex-shrink: 0;
+    line-height: 1;
+    margin-top: 2px;
+  }
+  .feature-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 5px;
+  }
+  .feature-desc {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  /* Tool list */
+  .tool-list {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .tool-item {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 18px 24px;
+  }
+  .tool-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--neon);
+    flex-shrink: 0;
+    box-shadow: 0 0 8px var(--neon);
+  }
+  .tool-dot.b { background: var(--neon2); box-shadow: 0 0 8px var(--neon2); }
+  .tool-dot.p { background: var(--neon3); box-shadow: 0 0 8px var(--neon3); }
+  .tool-dot.a { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .tool-name { font-size: 15px; font-weight: 700; min-width: 160px; }
+  .tool-desc { font-family: var(--mono); font-size: 11px; color: var(--muted); flex: 1; line-height: 1.5; }
+  .tool-tag {
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+
+  /* Two-col layout */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    width: 100%;
+    max-width: 900px;
+    align-items: start;
+  }
+
+  /* Code block */
+  .code-block {
+    background: #010d17;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--neon);
+    padding: 20px 22px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.8;
+    color: #7fcfb8;
+    overflow: hidden;
+  }
+  .code-block .comment { color: #3d6b59; }
+  .code-block .keyword { color: var(--neon2); }
+  .code-block .string { color: var(--amber); }
+  .code-block .func { color: var(--neon3); }
+
+  /* Timeline */
+  .timeline {
+    width: 100%;
+    max-width: 900px;
+    position: relative;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 16px; top: 0; bottom: 0;
+    width: 1px;
+    background: linear-gradient(to bottom, var(--neon), var(--neon2), transparent);
+  }
+  .tl-item {
+    padding-left: 52px;
+    margin-bottom: 22px;
+    position: relative;
+  }
+  .tl-dot {
+    position: absolute;
+    left: 8px; top: 4px;
+    width: 17px; height: 17px;
+    border: 2px solid var(--neon);
+    border-radius: 50%;
+    background: var(--bg);
+    box-shadow: 0 0 10px rgba(0,245,196,0.4);
+  }
+  .tl-time {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--neon);
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+  .tl-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .tl-desc { font-family: var(--mono); font-size: 11px; color: var(--muted); line-height: 1.6; }
+
+  /* Wide card */
+  .wide-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 28px 30px;
+    width: 100%;
+    max-width: 900px;
+    margin-bottom: 16px;
+  }
+
+  /* Pill row */
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .pill {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 6px 14px;
+    background: rgba(0,245,196,0.07);
+    border: 1px solid rgba(0,245,196,0.25);
+    color: var(--neon);
+    letter-spacing: 1px;
+  }
+  .pill.b { background: rgba(0,180,255,0.07); border-color: rgba(0,180,255,0.25); color: var(--neon2); }
+  .pill.p { background: rgba(247,0,255,0.07); border-color: rgba(247,0,255,0.25); color: var(--neon3); }
+  .pill.a { background: rgba(255,183,0,0.07); border-color: rgba(255,183,0,0.25); color: var(--amber); }
+
+  /* Big quote */
+  .big-quote {
+    font-size: clamp(22px, 3vw, 38px);
+    font-weight: 800;
+    line-height: 1.3;
+    max-width: 800px;
+    text-align: center;
+    letter-spacing: -0.5px;
+  }
+  .big-quote em { font-style: normal; color: var(--neon); }
+  .quote-attr {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 20px;
+    letter-spacing: 2px;
+  }
+
+  /* Horizontal bars */
+  .bar-list { width: 100%; max-width: 900px; }
+  .bar-item { margin-bottom: 20px; }
+  .bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 11px;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+  .bar-label span { color: var(--muted); }
+  .bar-track {
+    height: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--neon), var(--neon2));
+    transition: width 1.2s ease;
+    box-shadow: 0 0 8px rgba(0,245,196,0.5);
+  }
+
+  /* Ethical grid */
+  .eth-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    width: 100%;
+    max-width: 900px;
+  }
+  .eth-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 24px;
+    text-align: center;
+  }
+  .eth-icon { font-size: 32px; margin-bottom: 12px; }
+  .eth-title { font-size: 14px; font-weight: 700; margin-bottom: 8px; color: var(--amber); }
+  .eth-desc { font-family: var(--mono); font-size: 10px; color: var(--muted); line-height: 1.7; }
+
+  /* Final CTA */
+  .final-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    width: 100%;
+    max-width: 900px;
+    margin-top: 28px;
+  }
+  .final-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 20px 16px;
+    text-align: center;
+  }
+  .final-icon { font-size: 26px; margin-bottom: 10px; }
+  .final-title { font-size: 12px; font-weight: 700; color: var(--neon2); margin-bottom: 6px; }
+  .final-desc { font-family: var(--mono); font-size: 10px; color: var(--muted); line-height: 1.6; }
+
+  /* Horizontal rule accent */
+  .hr { width: 60px; height: 2px; background: var(--neon); margin: 16px 0; box-shadow: 0 0 6px var(--neon); }
+  .hr.center { margin: 16px auto; }
+
+  /* Animate bars on slide activation */
+  .slide.active .bar-fill { width: var(--pct); }
+  .slide:not(.active) .bar-fill { width: 0; }
+
+  /* Scanline overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.05) 2px,
+      rgba(0,0,0,0.05) 4px
+    );
+    pointer-events: none;
+    z-index: 200;
+  }
+
+  /* Noise texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    opacity: 0.4;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Corner decorations */
+  .corner-tl, .corner-br {
+    position: fixed;
+    width: 30px; height: 30px;
+    z-index: 50;
+    pointer-events: none;
+  }
+  .corner-tl { top: 14px; right: 36px; border-top: 1px solid var(--border); border-right: 1px solid var(--border); }
+  .corner-br { bottom: 14px; left: 36px; border-bottom: 1px solid var(--border); border-left: 1px solid var(--border); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .slide.active .section-header,
+  .slide.active .feature-grid,
+  .slide.active .tool-list,
+  .slide.active .timeline,
+  .slide.active .wide-card,
+  .slide.active .big-stat-grid,
+  .slide.active .two-col,
+  .slide.active .bar-list,
+  .slide.active .eth-grid,
+  .slide.active .final-grid,
+  .slide.active .big-quote,
+  .slide.active .quote-attr {
+    animation: fadeUp 0.5s ease forwards;
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursor-ring"></div>
+
+<canvas id="canvas"></canvas>
+
+<div id="progress-bar"></div>
+<div class="topic-tag" id="topic-tag">AI × IT/CS STUDENT LIFE</div>
+<div id="slide-counter">01 / 15</div>
+
+<button class="nav-btn" id="btn-prev">← PREV</button>
+<button class="nav-btn" id="btn-next">NEXT →</button>
+
+<div class="corner-tl"></div>
+<div class="corner-br"></div>
+
+<div class="slides-wrapper" id="slides">
+
+  <!-- ========== SLIDE 01 — TITLE ========== -->
+  <div class="slide active slide-title" data-index="0">
+    <div class="eyebrow">A Definitive Field Guide · 2025 Edition</div>
+    <h1 class="glitch">AI × THE<br>CS STUDENT</h1>
+    <p class="sub">How artificial intelligence is reshaping every hour of an IT/CS engineering student's life — from first coffee to final commit.</p>
+    <div class="badge-row">
+      <div class="badge lit">15 Slides</div>
+      <div class="badge">Study</div>
+      <div class="badge">Code</div>
+      <div class="badge">Research</div>
+      <div class="badge">Career</div>
+      <div class="badge">Ethics</div>
+    </div>
+  </div>
+
+  <!-- ========== SLIDE 02 — THE BEFORE PICTURE ========== -->
+  <div class="slide" data-index="1">
+    <div class="section-header">
+      <div class="label">// Slide 02 — Context</div>
+      <h2>The <span>Pre-AI</span> Student Grind</h2>
+    </div>
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-time">06:00 AM</div>
+        <div class="tl-title">Debugging Alone in the Dark</div>
+        <div class="tl-desc">Hours lost to StackOverflow rabbit holes, cryptic error messages, and documentation written for wizards.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-time">10:00 AM</div>
+        <div class="tl-title">Research Paper Overload</div>
+        <div class="tl-desc">Wading through 40-page PDFs hoping to find one relevant paragraph. Manual citation tracking in messy spreadsheets.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-time">02:00 PM</div>
+        <div class="tl-title">Project Planning Chaos</div>
+        <div class="tl-desc">Blank-page syndrome, unstructured brainstorming sessions, and missed deadlines due to poor scope estimation.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-time">11:00 PM</div>
+        <div class="tl-title">The All-Nighter</div>
+        <div class="tl-desc">Panic-mode coding. Minimal testing. Copy-pasted Stack Overflow solutions that may or may not work in production.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SLIDE 03 — STATS ========== -->
+  <div class="slide" data-index="2">
+    <div class="section-header">
+      <div class="label">// Slide 03 — By The Numbers</div>
+      <h2>AI Adoption <span>Among Students</span></h2>
+    </div>
+    <div class="big-stat-grid">
+      <div class="stat-card">
+        <div class="stat-num">73%</div>
+        <div class="stat-label">of CS students use AI tools weekly for academic tasks as of 2024</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-num">4.2×</div>
+        <div class="stat-label">faster debugging reported by students using AI code assistants vs. manual search</div>
+      </div>
+      <div class="stat-card purple">
+        <div class="stat-num">89%</div>
+        <div class="stat-label">of tech employers now expect new-grads to be proficient in AI-assisted workflows</div>
+      </div>
+    </div>
+    <div class="pill-row" style="max-width:900px;margin-top:24px;">
+      <div class="pill">GitHub Copilot Users: 1.8M+ students</div>
+      <div class="pill b">ChatGPT: #1 study tool 2024</div>
+      <div class="pill p">AI literacy: top-3 hiring criterion</div>
+      <div class="pill a">Avg. 2hr/day saved per student</div>
+    </div>
+  </div>
+
+  <!-- ========== SLIDE 04 — AI FOR LEARNING ========== -->
+  <div class="slide" data-index="3">
+    <div class="section-header">
+      <div class="label">// Slide 04 — Learning</div>
+      <h2>AI-Powered <span>Study Sessions</span></h2>
+    </div>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🧠</div>
+        <div>
+          <div class="feature-title">Personalized Tutoring</div>
+          <div class="feature-desc">ChatGPT, Claude, and Gemini explain concepts at exactly your level — from Feynman-simple to research-grade depth. Available at 2am before an exam.</div>
+        </div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📚</div>
+        <div>
+          <div class="feature-title">Active Recall & Flashcards</div>
+          <div class="feature-desc">AI generates quiz questions, Anki-style flashcards, and practice exams from your lecture notes in seconds.</div>
+        </div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔗</div>
+        <div>
+          <div class="feature-title">Concept Bridging</div>
+          <div class="feature-desc">Ask "How does dynamic programming relate to greedy algorithms?" and get intuitive analogies, not just definitions.</div>
+        </div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🗺️</div>
+        <div>
+          <div class="feature-title">Roadmap Generation</div>
+          <div class="feature-desc">AI creates personalised learning paths: "I know Python basics, I want to become an ML engineer in 6 months" → step-by-step curriculum.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SLIDE 05 — AI CODING COPILOTS ========== -->
+  <div class="slide" data-index="4">
+    <div class="section-header">
+      <div class="label">// Slide 05 — Coding</div>
+      <h2>Your <span>AI Pair Programmer</span></h2>
+    </div>
+    <div class="two-col">
+      <div>
+        <div class="tool-list">
+          <div class="tool-item">
+            <div class="tool-dot"></div>
+            <div class="tool-name">GitHub Copilot</div>
+            <div class="tool-desc">Inline code suggestions as you type. Context-aware completions across 70+ languages.</div>
+          </div>
+          <div class="tool-item">
+            <div class="tool-dot b"></div>
+            <div class="tool-name">Cursor / Windsurf</div>
+            <div class="tool-desc">AI-native editors. Chat with your entire codebase, refactor with natural language.</div>
+          </div>
+          <div class="tool-item">
+            <div class="tool-dot p"></div>
+            <div class="tool-name">Claude Code</div>
+            <div class="tool-desc">Terminal-based agentic coding. Handles multi-file edits, tests, and CI pipelines.</div>
+          </div>
+          <div class="tool-item">
+            <div class="tool-dot a"></div>
+            <div class="tool-name">Amazon CodeWhisperer</div>
+            <div class="tool-desc">Free for students. Excellent for AWS and cloud-native development patterns.</div>
+          </div>
+        </div>
+      </div>
+      <div class="code-block">
+<span class="comment"># Before: 45 min of googling</span>
+<span class="comment"># After: 30 seconds with AI</span>
+
+<span class="keyword">def</span> <span class="func">lru_cache_impl</span>(capacity):
+  <span class="comment">"""
+  AI explains: LRU uses OrderedDict
+  for O(1) get and put operations.
+  """</span>
+  cache = OrderedDict()
+
+  <span class="keyword">def</span> <span class="func">get</span>(key):
+    <span class="keyword">if</span> key <span class="keyword">not in</span> cache:
+      <span class="keyword">return</span> -1
+    cache.move_to_end(key)
+    <span class="keyword">return</span> cache[key]
+
+  <span class="keyword">def</span> <span class="func">put</span>(key, value):
+    cache[key] = value
+    cache.move_to_end(key)
+    <span class="keyword">if</span> len(cache) > capacity:
+      cache.popitem(<span class="string">last=False</span>)
+
+  <span class="keyword">return</span> get, put
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SLIDE 06 — DEBUGGING ========== -->
+  <div class="slide" data-index="5">
+    <div class="section-header">
+      <div class="label">// Slide 06 — Debugging</div>
+      <h2>AI as Your <span>Debugging Oracle</span></h2>
+    </div>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🔍</div>
+        <div>
+          <div class="feature-title">Paste & Explain</div>
+          <div class="feature-desc">Dump your stack trace or broken function — AI pinpoints the root cause and explains why it failed, not just how to fix it.</div>
+        </div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🧪</div>
+        <div>
+          <div class="feature-title">Auto Test Generation</div>
+          <div class="feature-desc">AI generates unit tests (pytest, JUnit, Mocha) for your functions, including edge cases you wouldn't think of.</div>
+        </div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <div>
+          <div class="feature-title">Performance Analysis</div>
+          <div class="feature-desc">Ask "Why is my sort O(n³)?" and get a rewrite, Big-O analysis, and memory profiling tips — in one chat message.</div>
+        </div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔄</div>
+        <div>
+          <div class="feature-title">Code Review on Demand</div>
+          <div class="feature-desc">No need to wait for a TA. AI reviews your PR, spots security vulnerabilities, bad naming, and anti-patterns instantly.</div>
+        </div>
+      </div>
+    </div>
+    <div class="pill-row" style="max-width:900px;">
+      <div class="pill">Segfault? → paste to Claude</div>
+      <div class="pill b">Memory leak? → Copilot spots it</div>
+      <div class="pill p">SQL injection risk? → AI flags it</div>
+      <div class="pill a">Regex hell? → AI writes it</div>
+    </div>
+  </div>
+
+  <!-- ========== SLIDE 07 — RESEARCH ========== -->
+  <div class="slide" data-index="6">
+    <div class="section-header">
+      <div class="label">// Slide 07 — Research</div>
+      <h2>Supercharging <span>Academic Research</span></h2>
+    </div>
+    <div class="tool-list">
+      <div class="tool-item">
+        <div class="tool-dot"></div>
+        <div class="tool-name">Perplexity AI</div>
+        <div class="tool-desc">Real-time research with citations. Ask technical questions, get sourced answers from arxiv, IEEE, ACM, and more.</div>
+        <div class="tool-tag">SEARCH + CITE</div>
+      </div>
+      <div class="tool-item">
+        <div class="tool-dot b"></div>
+        <div class="tool-name">Semantic Scholar</div>
+        <div class="tool-desc">AI-powered paper discovery. Finds related papers, authors, and citation networks automatically.</div>
+        <div class="tool-tag">LITERATURE REVIEW</div>
+      </div>
+      <div class="tool-item">
+        <div class="tool-dot p"></div>
+        <div class="tool-name">Elicit</div>
+        <div class="tool-desc">Upload 10 papers, get a synthesized summary table. Ideal for systematic reviews and mini-surveys.</div>
+        <div class="tool-tag">PAPER SYNTHESIS</div>
+      </div>
+      <div class="tool-item">
+        <div class="tool-dot a"></div>
+        <div class="tool-name">NotebookLM</div>
+        <div class="tool-desc">Google's AI research assistant. Chat with your own PDFs — lecture slides, textbooks, research papers.</div>
+        <div class="tool-tag">DOCUMENT CHAT</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SLIDE 08 — PROJECT PLANNING ========== -->
+  <div class="slide" data-index="7">
+    <div class="section-header">
+      <div class="label">// Slide 08 — Projects</div>
+      <h2>From Idea to <span>Execution Plan</span></h2>
+    </div>
+    <div class="two-col" style="gap:24px;">
+      <div>
+        <div class="wide-card" style="margin-bottom:14px;padding:20px 24px;">
+          <div style="font-size:14px;font-weight:700;margin-bottom:10px;color:var(--neon)">💡 Project Ideation</div>
+          <div class="feature-desc" style="font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.7;">
+            Prompt: "I want to build a capstone project using ML + web dev. What are 5 original ideas based on current industry gaps?"<br><br>
+            → AI returns scoped, feasible ideas with tech stacks, timelines, and dataset suggestions.
+          </div>
+        </div>
+        <div class="wide-card" style="padding:20px 24px;">
+          <div style="font-size:14px;font-weight:700;margin-bottom:10px;color:var(--neon2)">📋 Sprint Planning</div>
+          <div class="feature-desc" style="font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.7;">
+            Describe your project → AI breaks it into sprints, milestones, user stories, and prioritized backlog — in seconds.
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="wide-card" style="margin-bottom:14px;padding:20px 24px;">
+          <div style="font-size:14px;font-weight:700;margin-bottom:10px;color:var(--neon3)">🏗️ Architecture Design</div>
+          <div class="feature-desc" style="font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.7;">
+            "Should I use microservices or monolith for my food delivery app with 500 users?" → AI advises with tradeoffs, diagrams, and recommended stack.
+          </div>
+        </div>
+        <div class="wide-card" style="padding:20px 24px;">
+          <div style="font-size:14px;font-weight:700;margin-bottom:10px;color:var(--amber)">📄 Documentation</div>
+          <div class="feature-desc" style="font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.7;">
+            AI auto-generates README files, API docs, JSDoc/Doxygen comments, and project reports directly from your code.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SLIDE 09 — AI IN THE CLASSROOM ========== -->
+  <div class="slide" data-index="8">
+    <div class="section-header">
+      <div class="label">// Slide 09 — Academics</div>
+      <h2>AI <span>in the Classroom</span> & Beyond</h2>
+    </div>
+    <div class="bar-list">
+      <div class="bar-item">
+        <div class="bar-label">Assignment Understanding & Planning <span>92%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="--pct:92%;width:0"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bar-label">Essay & Report Drafting / Editing <span>85%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="--pct:85%;width:0"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bar-label">Math & Algorithm Problem Solving <span>78%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="--pct:78%;width:0"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bar-label">Exam Preparation & Mock Tests <span>81%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="--pct:81%;width:0"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bar-label">Lecture Summary & Note Taking <span>69%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="--pct:69%;width:0"></div></div>
+      </div>
+    </div>
+    <div class="feature-desc" style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:16px;max-width:900px;">
+      Percentage of CS students reporting AI tools as "helpful" or "essential" for each academic task. Source: MIT Future of Education Survey, 2024.
+    </div>
+  </div>
+
+  <!-- ========== SLIDE 10 — COMMUNICATION & SOFT SKILLS ========== -->
+  <div class="slide" data-index="9">
+    <div class="section-header">
+      <div class="label">// Slide 10 — Communication</div>
+      <h2>Beyond Code: <span>Soft Skills</span> with AI</h2>
+    </div>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-icon">✉️</div>
+        <div>
+          <div class="feature-title">Professional Email Drafting</div>
+          <div class="feature-desc">AI helps craft emails to professors, recruiters, and collaborators — with perfect tone, grammar, and structure.</div>
+        </div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🗣️</div>
+        <div>
+          <div class="feature-title">Presentation Scripting</div>
+          <div class="feature-desc">Upload your slides → AI writes a compelling script, anticipates audience questions, and suggests transitions.</div>
+        </div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🌐</div>
+        <div>
+          <div class="feature-title">Language & ESL Support</div>
+          <div class="feature-desc">For international students: AI polishes academic writing, translates technical documents, and removes language barriers from learning.</div>
+        </div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🤝</div>
+        <div>
+          <div class="feature-title">Team Coordination</div>
+          <div class="feature-desc">AI drafts meeting agendas, summarises standups, and turns messy group chat threads into clean action items.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SLIDE 11 — CAREER PREP ========== -->
+  <div class="slide" data-index="10">
+    <div class="section-header">
+      <div class="label">// Slide 11 — Career</div>
+      <h2>AI as Your <span>Career Coach</span></h2>
+    </div>
+    <div class="tool-list">
+      <div class="tool-item">
+        <div class="tool-dot"></div>
+        <div class="tool-name">Resume & LinkedIn</div>
+        <div class="tool-desc">AI rewrites your resume for each job description, optimising for ATS scanners and human reviewers simultaneously.</div>
+        <div class="tool-tag">APPLY SMARTER</div>
+      </div>
+      <div class="tool-item">
+        <div class="tool-dot b"></div>
+        <div class="tool-name">Mock Interviews</div>
+        <div class="tool-desc">Practice LeetCode explanations, system design, and behavioral (STAR) interviews. AI plays the interviewer and gives real feedback.</div>
+        <div class="tool-tag">DSA + SYSTEM DESIGN</div>
+      </div>
+      <div class="tool-item">
+        <div class="tool-dot p"></div>
+        <div class="tool-name">Portfolio Building</div>
+        <div class="tool-desc">AI helps brainstorm portfolio project ideas, write project descriptions, and build personal sites that stand out.</div>
+        <div class="tool-tag">STAND OUT</div>
+      </div>
+      <div class="tool-item">
+        <div class="tool-dot a"></div>
+        <div class="tool-name">Cover Letter Engine</div>
+        <div class="tool-desc">Paste job description + your CV → AI outputs a tailored, compelling cover letter in 30 seconds.</div>
+        <div class="tool-tag">PERSONALISED</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SLIDE 12 — HACKATHONS & SIDE PROJECTS ========== -->
+  <div class="slide" data-index="11">
+    <div class="section-header">
+      <div class="label">// Slide 12 — Innovation</div>
+      <h2>Hackathons & <span>Side Projects</span></h2>
+    </div>
+    <div class="two-col">
+      <div>
+        <div style="font-size:14px;font-weight:700;color:var(--neon);margin-bottom:16px;font-family:var(--mono);letter-spacing:2px;">⚡ HACKATHON PLAYBOOK</div>
+        <div class="timeline" style="--neon:var(--neon2);">
+          <div class="tl-item">
+            <div class="tl-dot" style="border-color:var(--neon2);box-shadow:0 0 10px rgba(0,180,255,0.4)"></div>
+            <div class="tl-time">HOUR 0–2</div>
+            <div class="tl-title">Ideation Blitz</div>
+            <div class="tl-desc">AI generates 20 project ideas matching the theme. Team votes in 10 minutes.</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot" style="border-color:var(--neon2);box-shadow:0 0 10px rgba(0,180,255,0.4)"></div>
+            <div class="tl-time">HOUR 2–18</div>
+            <div class="tl-title">AI-Accelerated Build</div>
+            <div class="tl-desc">Copilot writes boilerplate, Claude architects the system, Midjourney designs the UI mockup.</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot" style="border-color:var(--neon2);box-shadow:0 0 10px rgba(0,180,255,0.4)"></div>
+            <div class="tl-time">HOUR 18–24</div>
+            <div class="tl-title">Pitch Prep</div>
+            <div class="tl-desc">AI writes the pitch deck, anticipates judge questions, and creates the demo script.</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:14px;font-weight:700;color:var(--neon3);margin-bottom:16px;font-family:var(--mono);letter-spacing:2px;">🚀 SIDE PROJECT LAUNCHER</div>
+        <div class="feature-desc" style="font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.9;">
+          <span style="color:var(--neon)">→</span> Generate a full-stack boilerplate in minutes<br>
+          <span style="color:var(--neon)">→</span> Auto-generate API endpoints from schemas<br>
+          <span style="color:var(--neon)">→</span> Build ML pipelines without being an expert<br>
+          <span style="color:var(--neon)">→</span> Deploy with AI-generated CI/CD configs<br>
+          <span style="color:var(--neon)">→</span> Market your project with AI-written copy<br>
+          <span style="color:var(--neon)">→</span> Validate idea with AI-powered user research
+        </div>
+        <div class="pill-row" style="margin-top:20px;">
+          <div class="pill">v0.dev</div>
+          <div class="pill b">Replit AI</div>
+          <div class="pill p">Bolt.new</div>
+          <div class="pill a">Lovable</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SLIDE 13 — AI TOOL ECOSYSTEM ========== -->
+  <div class="slide" data-index="12">
+    <div class="section-header">
+      <div class="label">// Slide 13 — Ecosystem</div>
+      <h2>The <span>AI Stack</span> Every CS Student Needs</h2>
+    </div>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-icon">💬</div>
+        <div>
+          <div class="feature-title">LLM Chat</div>
+          <div class="feature-desc">Claude (deep reasoning), ChatGPT (versatility), Gemini (multimodal). Pick 2, learn them deeply.</div>
+        </div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">💻</div>
+        <div>
+          <div class="feature-title">Code Editor AI</div>
+          <div class="feature-desc">Cursor or Windsurf as your IDE. GitHub Copilot as a plugin. Claude Code for terminal workflows.</div>
+        </div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎨</div>
+        <div>
+          <div class="feature-title">Design & Prototyping</div>
+          <div class="feature-desc">Figma AI, v0.dev (UI components), Midjourney (visuals). Ship demos that look production-ready.</div>
+        </div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔬</div>
+        <div>
+          <div class="feature-title">ML & Data</div>
+          <div class="feature-desc">Kaggle AI tools, Google Colab with Gemini, Weights & Biases for experiment tracking. Notebook-native AI.</div>
+        </div>
+      </div>
+    </div>
+    <div class="pill-row" style="max-width:900px;">
+      <div class="pill">Free tier available</div>
+      <div class="pill b">GitHub Student Pack: $200+ in AI credits</div>
+      <div class="pill p">Most tools: free with .edu email</div>
+    </div>
+  </div>
+
+  <!-- ========== SLIDE 14 — ETHICS ========== -->
+  <div class="slide" data-index="13">
+    <div class="section-header">
+      <div class="label">// Slide 14 — Ethics</div>
+      <h2>The <span>Responsible</span> AI Student</h2>
+    </div>
+    <div class="eth-grid">
+      <div class="eth-card">
+        <div class="eth-icon">⚖️</div>
+        <div class="eth-title">Academic Integrity</div>
+        <div class="eth-desc">Understand your institution's AI policy. Use AI to learn and iterate, not to submit work that isn't yours. Citation of AI assistance is becoming standard.</div>
+      </div>
+      <div class="eth-card">
+        <div class="eth-icon">🔍</div>
+        <div class="eth-title">Hallucination Awareness</div>
+        <div class="eth-desc">AI makes things up confidently. Always verify code, facts, and citations from AI outputs against authoritative sources before trusting them.</div>
+      </div>
+      <div class="eth-card">
+        <div class="eth-icon">🔐</div>
+        <div class="eth-title">Data Privacy</div>
+        <div class="eth-desc">Never paste client data, API keys, or PII into public AI tools. Use local models (Ollama, LM Studio) for sensitive work.</div>
+      </div>
+      <div class="eth-card">
+        <div class="eth-icon">🧠</div>
+        <div class="eth-title">Skill Atrophy Risk</div>
+        <div class="eth-desc">Use AI to go further, not to skip fundamentals. If you can't explain the code AI wrote, you don't own the knowledge. Learn first, delegate second.</div>
+      </div>
+      <div class="eth-card">
+        <div class="eth-icon">🌍</div>
+        <div class="eth-title">Bias & Fairness</div>
+        <div class="eth-desc">AI models reflect training data biases. As future engineers, you're responsible for auditing AI outputs for fairness in systems you build.</div>
+      </div>
+      <div class="eth-card">
+        <div class="eth-icon">♻️</div>
+        <div class="eth-title">Environmental Cost</div>
+        <div class="eth-desc">Large model inference has a carbon footprint. Be intentional: use AI for high-value tasks, not as a reflexive replacement for thinking.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SLIDE 15 — FUTURE / CLOSING ========== -->
+  <div class="slide" data-index="14">
+    <div class="big-quote">
+      "You won't be replaced by AI.<br>You'll be replaced by an engineer<br>who knows how to <em>wield it</em>."
+    </div>
+    <div class="hr center"></div>
+    <div class="quote-attr">THE FUTURE OF CS EDUCATION · 2025 & BEYOND</div>
+    <div class="final-grid">
+      <div class="final-card">
+        <div class="final-icon">🚀</div>
+        <div class="final-title">Ship 10× Faster</div>
+        <div class="final-desc">AI eliminates grunt work so you focus on architecture and problem-solving.</div>
+      </div>
+      <div class="final-card">
+        <div class="final-icon">📈</div>
+        <div class="final-title">Learn Continuously</div>
+        <div class="final-desc">Every tool evolves monthly. Curiosity and adaptability are your true edge.</div>
+      </div>
+      <div class="final-card">
+        <div class="final-icon">🤔</div>
+        <div class="final-title">Think Critically</div>
+        <div class="final-desc">The ability to evaluate and direct AI is more valuable than coding alone.</div>
+      </div>
+      <div class="final-card">
+        <div class="final-icon">🌐</div>
+        <div class="final-title">Build Responsibly</div>
+        <div class="final-desc">Ethics, safety, and human-centered design are now core engineering skills.</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /slides-wrapper -->
+
+<script>
+  // ── Custom cursor ──
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursor-ring');
+  document.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+    setTimeout(() => {
+      ring.style.left = e.clientX + 'px';
+      ring.style.top = e.clientY + 'px';
+    }, 60);
+  });
+
+  // ── Canvas particles ──
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const chars = '01アイウエオABCDEFGHIJKLMNOPQRSTUVWXYZ<>{}[]|';
+  const cols = Math.floor(canvas.width / 18);
+  const drops = Array.from({length: cols}, () => Math.random() * -100);
+
+  function drawMatrix() {
+    ctx.fillStyle = 'rgba(5,10,14,0.05)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.font = '13px "Space Mono", monospace';
+    for (let i = 0; i < drops.length; i++) {
+      const char = chars[Math.floor(Math.random() * chars.length)];
+      const alpha = Math.random() * 0.5 + 0.1;
+      ctx.fillStyle = `rgba(0,245,196,${alpha})`;
+      ctx.fillText(char, i * 18, drops[i] * 18);
+      if (drops[i] * 18 > canvas.height && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    }
+  }
+  setInterval(drawMatrix, 60);
+
+  window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  });
+
+  // ── Slides ──
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  let current = 0;
+  let animating = false;
+
+  const progressBar = document.getElementById('progress-bar');
+  const counter = document.getElementById('slide-counter');
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  function goTo(next) {
+    if (animating || next < 0 || next >= total || next === current) return;
+    animating = true;
+
+    const prev = current;
+    slides[prev].classList.add(next > prev ? 'exit-left' : '');
+    slides[prev].classList.remove('active');
+
+    current = next;
+    slides[current].style.transform = next > prev ? 'translateX(80px)' : 'translateX(-80px)';
+    slides[current].style.opacity = '0';
+    slides[current].classList.add('active');
+
+    requestAnimationFrame(() => {
+      slides[current].style.transition = 'opacity 0.55s cubic-bezier(0.4,0,0.2,1), transform 0.55s cubic-bezier(0.4,0,0.2,1)';
+      slides[current].style.transform = 'translateX(0)';
+      slides[current].style.opacity = '1';
+    });
+
+    progressBar.style.width = ((current + 1) / total * 100) + '%';
+    counter.textContent = pad(current + 1) + ' / ' + pad(total);
+
+    setTimeout(() => {
+      slides[prev].classList.remove('exit-left');
+      slides[prev].style.transform = '';
+      slides[prev].style.opacity = '';
+      slides[prev].style.transition = '';
+      slides[current].style.transition = '';
+      animating = false;
+    }, 600);
+  }
+
+  document.getElementById('btn-next').addEventListener('click', () => goTo(current + 1));
+  document.getElementById('btn-prev').addEventListener('click', () => goTo(current - 1));
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') goTo(current + 1);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') goTo(current - 1);
+  });
+
+  // Touch swipe
+  let touchX = null;
+  document.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; });
+  document.addEventListener('touchend', e => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 50) dx < 0 ? goTo(current + 1) : goTo(current - 1);
+    touchX = null;
+  });
+
+  // Init
+  progressBar.style.width = (1 / total * 100) + '%';
+</script>
+</body>
+</html>
